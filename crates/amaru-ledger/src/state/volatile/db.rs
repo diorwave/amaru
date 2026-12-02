@@ -252,13 +252,23 @@ impl VolatileSequence for VolatileDB {
     }
 
     fn pop_front(&mut self) -> Option<Self::Item> {
-        self.draining.pop_front().or_else(|| self.current.pop_front())
+        let item = self.draining.pop_front().or_else(|| self.current.pop_front());
+
+        // NOTE: Governance activity syncing when popping fragment
+        //
+        // We must keep the governance activity synchronized with the immutable state as the
+        // presence of a proposal will cause it to reset. We cannot perform this reset before
+        // because the fragment may still be rolled back.
+        if let Some(ref anchor) = item
+            && !anchor.fragment.proposals.is_empty()
+        {
+            self.governance_activity = GovernanceActivity::default();
+        }
+
+        item
     }
 
     fn push_back(&mut self, item: Self::Item) {
-        // FIXME:
-        // Reset governance activity if a proposal is present.
-
         // By design, we should never be pushing to the back of the draining sequence
         self.current.push_back(item);
     }
@@ -326,28 +336,17 @@ impl VolatileDB {
     /// Obtain the latest governance activity, folding in any pending dormant-epoch bump from the
     /// volatile overlay.
     pub fn governance_activity(&self) -> GovernanceActivity {
-        let mut governance_activity = self.governance_activity;
+        let mut governance_activity = if self.draining.has_proposals() || self.current.has_proposals() {
+            GovernanceActivity::default()
+        } else {
+            self.governance_activity
+        };
 
-        if self.overlay.is_dormant_epoch() {
+        if self.overlay.is_dormant_epoch() && !self.current.has_proposals() {
             governance_activity.consecutive_dormant_epochs += 1;
         }
 
         governance_activity
-    }
-
-    /// Similar to [`Self::protocol_parameters_for`], we need to hold onto the governance activity at
-    /// the time of a block, and not the value at the tip (since we apply blocks with `k` blocks of
-    /// delay).
-    pub fn governance_activity_for(&self, epoch: Epoch) -> Option<GovernanceActivity> {
-        let current_epoch = self.epoch();
-
-        if epoch == current_epoch {
-            Some(self.governance_activity())
-        } else if epoch + 1 == current_epoch {
-            Some(self.governance_activity)
-        } else {
-            None
-        }
     }
 
     /// The guardrails script every proposal's policy must name, preferring the constitution
@@ -905,10 +904,6 @@ mod tests {
             "recover must undo the overlay transition installed by the replay"
         );
     }
-
-    // #[test]
-    // fn recover_across_epoch_survives_a_fork_remains_in_same_epoch() {
-    // }
 
     #[test]
     fn recover_across_epoch_survives_a_fork_that_crosses_the_epoch_boundary_again() {

@@ -193,7 +193,7 @@ pub mod tests {
             context.save(
                 &PREPROD_ERA_HISTORY,
                 &PREPROD_DEFAULT_PROTOCOL_PARAMETERS,
-                Some(GovernanceActivity::default()),
+                None,
                 &point,
                 Some(&slot_leader),
                 Columns {
@@ -333,7 +333,7 @@ pub mod tests {
         context.save(
             &PREPROD_ERA_HISTORY,
             &PREPROD_DEFAULT_PROTOCOL_PARAMETERS,
-            Some(GovernanceActivity::default()),
+            None,
             &point,
             None,
             Columns::empty(),
@@ -364,7 +364,7 @@ pub mod tests {
         context.save(
             &PREPROD_ERA_HISTORY,
             &PREPROD_DEFAULT_PROTOCOL_PARAMETERS,
-            Some(GovernanceActivity::default()),
+            None,
             &point,
             None,
             Columns::empty(),
@@ -394,7 +394,7 @@ pub mod tests {
         context.save(
             &PREPROD_ERA_HISTORY,
             &PREPROD_DEFAULT_PROTOCOL_PARAMETERS,
-            Some(GovernanceActivity::default()),
+            None,
             &point,
             None,
             Columns::empty(),
@@ -437,7 +437,7 @@ pub mod tests {
         context.save(
             &PREPROD_ERA_HISTORY,
             &PREPROD_DEFAULT_PROTOCOL_PARAMETERS,
-            Some(GovernanceActivity::default()),
+            None,
             &point,
             None,
             Columns::empty(),
